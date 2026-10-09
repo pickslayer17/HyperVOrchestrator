@@ -294,6 +294,7 @@ internal sealed class Orchestrator
             "3. Install Soft",
             "4. Full Setup",
             "5. Remove Machine",
+            "6. Restart Machine",
             "0. Back",
         };
         while (true)
@@ -309,6 +310,8 @@ internal sealed class Orchestrator
                 FullSetup(vm);
             else if (choice == 4)
                 RemoveMachine(vm);
+            else if (choice == 5)
+                RestartMachine(vm);
             else
                 return;
         }
@@ -327,13 +330,31 @@ internal sealed class Orchestrator
         var items = new List<string>();
         for (var i = 0; i < steps.Count; i++)
             items.Add($"{i + 1}. {steps[i].Name}");
+        items.Add("-1.Configure all");   
         items.Add("0. Back");
 
         while (true)
         {
             var choice = _viewer.ShowMenu(items);
+            if (choice == items.Count - 2)
+            {
+                for(int i = 0; i < items.Count - 2; i++)
+                {
+                    var result = RunNetworkStep(steps[i].Name, steps[i].Run);
+                    if(!result)
+                    {
+                        WriteLine($"NETWORK Full Setup failed on step '{steps[i].Name}'");
+                        break;
+                    }
+                }
+
+                WriteLine($"NETWORK Full Setup completed successfully!");
+                continue;
+            }
+                
             if (choice == items.Count - 1)
                 return;
+
             RunNetworkStep(steps[choice].Name, steps[choice].Run);
         }
     }
@@ -416,6 +437,27 @@ internal sealed class Orchestrator
         catch (Exception exception)
         {
             WriteLine($"[REMOVE MACHINE {vm.Name}: failed — {exception.Message}]");
+        }
+        RefreshHeader();
+        _viewer.ResumeAfterRun();
+    }
+
+    private void RestartMachine(VM vm)
+    {
+        var confirmed = _viewer.ConfirmInHeader($"Restart VM {vm.Name}?  Machine may run and unsaved data could be lost.  (y = confirm, any other = cancel)");
+        if (!confirmed)
+            return;
+
+        _viewer.BeginRun();
+        WriteLine($"[RESTART MACHINE {vm.Name}]");
+        try
+        {
+            _host.HyperVExecutor.RestartMachine(vm.Name);
+            WriteLine($"[RESTART MACHINE {vm.Name}: done]");
+        }
+        catch (Exception exception)
+        {
+            WriteLine($"[RESTART MACHINE {vm.Name}: failed — {exception.Message}]");
         }
         RefreshHeader();
         _viewer.ResumeAfterRun();

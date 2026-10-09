@@ -38,6 +38,11 @@ public class HyperVExecutor : BaseExecutor
         });
     }
 
+    public void RestartMachine(string vmName)
+    {
+        Run("RestartMachine.ps1");
+    }
+
     private string Run(string scriptFile, IReadOnlyDictionary<string, string>? args = null)
     {
         return RunScript("HyperVExecutor", scriptFile, args);
