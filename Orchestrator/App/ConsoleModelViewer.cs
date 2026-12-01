@@ -59,6 +59,19 @@ internal sealed class ConsoleModelViewer
         Console.WriteLine(MenuFooter);
     }
 
+    public string ReadLine(string prompt)
+    {
+        HideCursor();
+        Console.Clear();
+        RenderHeader();
+        Console.SetCursorPosition(0, HeaderHeight);
+        Console.Write($"  {prompt}");
+        ShowCursor();
+        var line = Console.ReadLine() ?? "";
+        HideCursor();
+        return line.Trim();
+    }
+
     public void ShowTree(ScriptModel model)
     {
         _model = model;
@@ -287,6 +300,12 @@ internal sealed class ConsoleModelViewer
     private static void HideCursor()
     {
         try { Console.CursorVisible = false; }
+        catch { }
+    }
+
+    private static void ShowCursor()
+    {
+        try { Console.CursorVisible = true; }
         catch { }
     }
 

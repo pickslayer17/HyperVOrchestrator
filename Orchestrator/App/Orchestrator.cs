@@ -3,6 +3,7 @@ using Orchestrator.Core;
 using Orchestrator.Enums;
 using Orchestrator.Executors;
 using Orchestrator.FSModels;
+using Orchestrator.Helpers;
 using Orchestrator.Models;
 using Orchestrator.Models.NetWorkModels;
 
@@ -12,6 +13,7 @@ internal sealed class Orchestrator
 {
     private const int CheckRunMain = 0;
     private const int CheckAlreadyDone = 2;
+    private const string VmNamePattern = @"^(?!-)(?![0-9]+$)[A-Za-z0-9-]{1,15}(?<!-)$";
 
     private readonly AppConfig _config;
     private readonly RunScriptManager _runManager;
@@ -257,7 +259,10 @@ internal sealed class Orchestrator
                 var isWeb = ReadIsWeb();
                 if (isWeb is null)
                     continue;
-                vm = new VM { Name = app.Value.ToString(), OfficeApp = app.Value, IsWeb = isWeb.Value };
+                var name = ReadVmName();
+                if (name is null)
+                    continue;
+                vm = new VM { Name = name, OfficeApp = app.Value, IsWeb = isWeb.Value };
                 vm.NetExecutor = new NetExecutor(ExecutorTarget.VM) { RunManager = _runManager };
                 vm.SingBoxExecutor = new SingBoxExecutor { RunManager = _runManager };
             }
@@ -297,6 +302,32 @@ internal sealed class Orchestrator
         if (choice == items.Count - 1)
             return null;
         return choice == 1;
+    }
+
+    private string? ReadVmName()
+    {
+        _viewer.SetHeader(new[] { "Create new VM" });
+        while (true)
+        {
+            var name = _viewer.ReadLine("VM name (empty = back): ");
+            if (name.Length == 0)
+                return null;
+
+            if (!RegexHelper.Matches(VmNamePattern, name))
+            {
+                _viewer.SetHeader(new[] { "Create new VM", $"Invalid name '{name}': latin letters, digits and '-', up to 15 chars, not only digits, no '-' at the edges" });
+                continue;
+            }
+
+            var existingNames = _host.HyperVExecutor.GetVMNames();
+            if (existingNames.Any(existing => existing.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                _viewer.SetHeader(new[] { "Create new VM", $"VM '{name}' already exists on this host" });
+                continue;
+            }
+
+            return name;
+        }
     }
 
     private void VmActionsLoop(VM vm)
