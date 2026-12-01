@@ -8,6 +8,7 @@ public class VM
 {
     public string Name;
     public OfficeApp OfficeApp;
+    public bool IsWeb;
     public bool Running;
     public NetInterface NatNetInterface;
     public IPEndPoint? ProxyAddress;

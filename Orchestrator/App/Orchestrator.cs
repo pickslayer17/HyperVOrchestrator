@@ -254,7 +254,10 @@ internal sealed class Orchestrator
                 var app = ReadOfficeApp();
                 if (app is null)
                     continue;
-                vm = new VM { Name = app.Value.ToString(), OfficeApp = app.Value };
+                var isWeb = ReadIsWeb();
+                if (isWeb is null)
+                    continue;
+                vm = new VM { Name = app.Value.ToString(), OfficeApp = app.Value, IsWeb = isWeb.Value };
                 vm.NetExecutor = new NetExecutor(ExecutorTarget.VM) { RunManager = _runManager };
                 vm.SingBoxExecutor = new SingBoxExecutor { RunManager = _runManager };
             }
@@ -283,6 +286,17 @@ internal sealed class Orchestrator
         if (choice == items.Count - 1)
             return null;
         return apps[choice];
+    }
+
+    private bool? ReadIsWeb()
+    {
+        _viewer.SetHeader(new[] { "Create new VM" });
+        var items = new List<string> { "1. Desktop", "2. Web", "0. Back" };
+
+        var choice = _viewer.ShowMenu(items);
+        if (choice == items.Count - 1)
+            return null;
+        return choice == 1;
     }
 
     private void VmActionsLoop(VM vm)
